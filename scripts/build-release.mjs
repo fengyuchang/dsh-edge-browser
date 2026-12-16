@@ -11,10 +11,12 @@ const option = name => { const i = process.argv.indexOf(name); return i < 0 ? un
 const bsk = path.resolve(option('--bsk') || process.env.BSK_PATH || 'bin/bsk.exe');
 if (!fs.existsSync(bsk)) throw new Error('Pass --bsk with the verified BrowserSkill 0.4.2 executable.');
 if (!/\b0\.4\.2\b/.test(execFileSync(bsk, ['--version'], { encoding: 'utf8', windowsHide: true }))) throw new Error('This release requires BrowserSkill CLI 0.4.2.');
+if(fs.existsSync(path.join(source,'extension','dsh-edge-pair-v1.json'))) throw Error('Do not package a paired extension. Use a fresh checkout.');
 const output = path.resolve(source, option('--out') || 'dist/windows-x64');
 if (output === source || source.startsWith(output + path.sep) || fs.existsSync(output)) throw new Error('Use a new output directory, outside the source root itself. Existing releases are never overwritten.');
 fs.mkdirSync(output, { recursive: true });
 function copy(from, to) {
+  if(path.basename(from).toLowerCase()==='dsh-edge-pair-v1.json')throw Error('Local pairing data cannot be packaged');
   const entry = fs.lstatSync(from);
   if (entry.isSymbolicLink()) throw new Error('Unexpected link in package contents: ' + from);
   if (entry.isDirectory()) {

@@ -1,3 +1,4 @@
+import {edgeRoutes} from "./edge-bridge.mjs";
 import { HarnessError, createUserMessage } from "@deepseek-ai/dsh-llm";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
@@ -102,8 +103,7 @@ function annotationText(body) {
 		"请结合这条用户建议继续任务；操作前重新观察当前页面。"
 	].filter(Boolean).join("\n\n");
 }
-function registerAnnotationRoutes(ctx, registry, createUserMessage) {
-	const server = ctx.get("webServer");
+function registerAnnotationRoutes(ctx, registry, createUserMessage, server = ctx.get("webServer")) {
 	const drafts = /* @__PURE__ */ new Map();
 	const clients = /* @__PURE__ */ new Map();
 	const agents = () => ctx.get("agents");
@@ -271,7 +271,7 @@ const cleanupReasons = /* @__PURE__ */ new Set([
 	"cleanup_failed",
 	"query_failed"
 ]);
-function registerTaskCleanupRoutes(ctx, deps) {
+function registerTaskCleanupRoutes(ctx, deps, server = ctx.get("webServer")) {
 	const armed = /* @__PURE__ */ new Map();
 	const prepare = (session, requestId, extensionId, tabIds, keepIds) => {
 		if (tabIds.length > 512 || armed.size >= 16) return void 0;
@@ -313,7 +313,7 @@ function registerTaskCleanupRoutes(ctx, deps) {
 	};
 	const service = { prepare };
 	receiptServices.set(deps, service);
-	const dispose = ctx.get("webServer").register({
+	const dispose = server.register({
 		kind: "exact",
 		path: "/bsk-observation/task-cleanup",
 		handler: async (req, res) => {
@@ -1617,7 +1617,7 @@ function disposeAll(disposers) {
 }
 //#endregion
 //#region src/dsh-build-info.ts
-const DSH_BUILD_VERSION = "0.4.2-dsh.12";
+const DSH_BUILD_VERSION = "0.4.2-dsh.13";
 //#endregion
 //#region src/message-source.ts
 /** Source syntax changed in DSH's durable format v4, not in the browser protocol. */
@@ -7482,6 +7482,7 @@ function registerBrowserTools(deps) {
 		}
 		throw failure;
 	}
+	console.info("[DSH Edge] registered tools: " + definitions.map(d => d.name).join(","));
 	return () => disposeAll(disposers);
 }
 //#endregion
@@ -8334,9 +8335,12 @@ function apply(ctx, config = {}, options = {}) {
 	disposers.push(resolved.lazyTools ? armLazyTools(ctx, registerSuite) : registerSuite());
 	ctx.inject(["webServer"], (injected) => {
 		const dispose = registerObservationRoutes(injected, observation, starts);
-		const annotations = registerAnnotationRoutes(injected, registry, createUserMessage);
-		const cleanup = registerTaskCleanupRoutes(injected, deps);
+		const bridge = edgeRoutes(injected.get("webServer"));
+		const annotations = registerAnnotationRoutes(injected, registry, createUserMessage, bridge);
+		const cleanup = registerTaskCleanupRoutes(injected, deps, bridge);
+		bridge.listen();
 		return () => {
+			bridge.close();
 			cleanup();
 			annotations();
 			dispose();

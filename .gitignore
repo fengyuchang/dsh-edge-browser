@@ -16,3 +16,4 @@ daemon*.log
 *.tmp
 .DS_Store
 Thumbs.db
+**/dsh-edge-pair-v1.json

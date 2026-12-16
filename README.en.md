@@ -4,7 +4,9 @@ Visible, background control of your everyday Edge browser for DeepSeek Harness.
 
 [中文](README.md) · [Downloads](https://github.com/fengyuchang/dsh-edge-browser/releases/latest) · [Project site](https://fengyuchang.github.io/dsh-edge-browser/)
 
-**Latest: 0.4.2-dsh.12, 2026-11-18.** Preserved results remain in their existing task window, release input ownership and become eligible for idle-window reuse instead of opening a new result window for every task. Agent guidance now reuses live work and closes obsolete owned pages, with finish keeping pages only for explicit open-page requests, necessary manual follow-up or unsaved/uncertain state. See [window lifecycle and verification](docs/windows-0.4.2-dsh.12.md) and [asynchronous status and cleanup receipts](docs/flow-0.4.2-dsh.11.md).
+**DSH 0.3.0-rc.2: [0.4.2-dsh.13 prerelease](https://github.com/fengyuchang/dsh-edge-browser/releases/tag/v0.4.2-dsh.13) · [Local pairing and upgrade](docs/dsh-03.md#english).** Update both the native plugin and Edge extension. The older full installer targets .12.
+
+**Stable: 0.4.2-dsh.12, 2026-11-18.** Preserved results remain in their existing task window, release input ownership and become eligible for idle-window reuse instead of opening a new result window for every task. Agent guidance now reuses live work and closes obsolete owned pages, with finish keeping pages only for explicit open-page requests, necessary manual follow-up or unsaved/uncertain state. See [window lifecycle and verification](docs/windows-0.4.2-dsh.12.md) and [asynchronous status and cleanup receipts](docs/flow-0.4.2-dsh.11.md).
 
 Built on Tencent BrowserSkill 0.4.2. This community customization reuses the
 browser's signed-in sessions, controls task tabs without moving the system mouse,

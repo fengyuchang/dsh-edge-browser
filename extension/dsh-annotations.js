@@ -3,7 +3,7 @@ let dshBrowserSessions;
 const dshAnnotationLocks = new Map();
 const dshAnnotationRunning = new Map();
 const dshAnnotationDrafts = new Map();
-const DSH_ANNOTATION_HOST = 'http://127.0.0.1:3080/bsk-observation/annotations';
+const DSH_ANNOTATION_HOST = '/bsk-observation/annotations';
 
 function dshReleaseAnnotation(sessionId, submitted = false) {
   const lock = dshAnnotationLocks.get(sessionId);
@@ -40,7 +40,7 @@ async function dshAnnotationOperation(dispatcher, request, signal, operation) {
 }
 
 async function dshAnnotationFetch(path, body) {
-  const response = await fetch(DSH_ANNOTATION_HOST + path, {
+  const response = await dshPairedFetch(DSH_ANNOTATION_HOST + path, {
     method: 'POST', headers: { 'content-type': 'application/json', 'x-dsh-browser-extension': chrome.runtime.id },
     body: JSON.stringify(body), signal: AbortSignal.timeout(25000), credentials: 'omit', redirect: 'error'
   });

@@ -70,7 +70,7 @@ window.__ModuleLoader__.load({
 						}
 					};
 					update();
-					const timer = setInterval(update, 2e3);
+					const timer = setInterval(update, 2e4);
 					window.addEventListener("focus", update);
 					const inactive = () => {
 						publish(sessionId, false);
@@ -4897,6 +4897,7 @@ window.__ModuleLoader__.load({
 						kind: OBSERVATION_TAB_KIND,
 						title: () => TAB_TITLE,
 						guide: [{
+							id: OBSERVATION_TAB_KIND,
 							order: 60,
 							title: () => TAB_TITLE,
 							description: () => "Watch browser activity and control running sessions.",

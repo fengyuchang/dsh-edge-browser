@@ -11,6 +11,8 @@ const plugin = 'packages/browser-skill-dsh-plugin';
 for (const name of ['dsh-annotations.mjs', 'dsh-session-scope.mjs', 'dsh-task-finish.mjs', 'dsh-preview.mjs']) {
   assert.equal(read(`${plugin}/lib/${name}`), read(`harness/${name}`));
 }
+assert.equal(read('extension/dsh-edge-transport.js'),read('source/extension/dsh-edge-transport.js'));
+assert.equal(read(plugin+'/lib/edge-bridge.mjs'),read('harness/edge-bridge.mjs'));
 const client = read(`${plugin}/lib/client.cjs`);
 new vm.Script(client);
 assert(client.includes('bsk-annotation-selected-conversation'));
@@ -39,13 +41,14 @@ let files = 0;
 function inspect(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (['.git', 'node_modules', 'dist', '.cache', '验收记录'].includes(entry.name)) continue;
+    assert.notEqual(entry.name.toLowerCase(),'dsh-edge-pair-v1.json','Never publish local pairing data');
     const file = path.join(dir, entry.name);
     assert(!entry.isSymbolicLink(), `Unexpected link: ${file}`);
     if (entry.isDirectory()) { inspect(file); continue; }
     files++;
     if (!/\.(mjs|cjs|js|json|md|ps1|cmd|yml|html|css|svg|txt)$/.test(entry.name)) continue;
     const content = fs.readFileSync(file, 'utf8');
-    if (file !== fileURLToPath(import.meta.url)) assert(!/C:[\\/]Users[\\/]15299|5a72db12|session-(?:66288e94|dce1c950)/i.test(content), `Personal deployment identifier in ${file}`);
+    if (file !== fileURLToPath(import.meta.url)) assert(!/[a-z]:[\\/]Users[\\/]\d{5,}[\\/]|session-[a-f0-9]{8}-[a-f0-9-]{27}/i.test(content), 'Personal deployment identifier in '+file);
     assert(!/(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|sk-[A-Za-z0-9]{24,}|-----BEGIN (?:RSA |OPENSSH |EC )?PRIVATE KEY-----)/.test(content), `Credential-like content in ${file}`);
     if (entry.name.endsWith('.md')) {
       for (const match of content.matchAll(/!?\[[^\]]*\]\(([^)\s]+)\)/g)) {

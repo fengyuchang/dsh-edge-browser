@@ -1,4 +1,5 @@
-// Pinned upstream source + readable DSH adapters. No modifications of minified output.
+// Pinned upstream build followed by the checked DSH 0.3 compatibility adapter.
+import {adapt} from './adapt-dsh03.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -23,7 +24,7 @@ fs.cpSync(path.join(root,'source/content'),path.join(extension,'src/dsh/content'
 for(const file of ['dsh-annotations.mjs','dsh-session-scope.mjs','dsh-task-finish.mjs','dsh-preview.mjs','dsh-annotation-client.js'])fs.copyFileSync(path.join(root,'harness',file),path.join(native,'src',file));
 fs.cpSync(path.join(root,'harness/skill'),path.join(native,'skill'),{recursive:true});
 fs.writeFileSync(path.join(native,'src/dsh-build-info.ts'),'export const DSH_BUILD_VERSION='+JSON.stringify(version)+';\n');
-const env={...process.env,BSK_DSH_VERSION:version,BSK_DAEMON_WS_URL:option('--ws')??'ws://127.0.0.1:52800',BSK_DSH_HTTP_BASE:option('--harness')??'http://127.0.0.1:3080'};
+const env={...process.env,BSK_DSH_VERSION:version,BSK_DAEMON_WS_URL:option('--ws')??'ws://127.0.0.1:52800',BSK_DSH_HTTP_BASE:'http://127.0.0.1:3080'};
 const pnpm=(args)=>process.env.PNPM_JS?run(process.execPath,[process.env.PNPM_JS,...args],{env}):run(process.platform==='win32'?'pnpm.cmd':'pnpm',args,{env,shell:process.platform==='win32'});
 pnpm(['install','--frozen-lockfile',...(process.env.PNPM_STORE?['--store-dir',process.env.PNPM_STORE]:[])]);
 pnpm(['--filter','@browser-skill/extension','build']);
@@ -44,10 +45,13 @@ for(const file of ['lib','skill','LICENSE','cordis.patch.yml'])fs.cpSync(path.jo
 const meta=JSON.parse(fs.readFileSync(path.join(native,'package.json')));delete meta.devDependencies;delete meta.scripts;delete meta.publishConfig;meta.private=true;meta.version=version;
 fs.writeFileSync(path.join(nativeOutput,'package.json'),JSON.stringify(meta,null,2)+'\n');
 for(const file of ['dsh-annotations.mjs','dsh-session-scope.mjs','dsh-task-finish.mjs','dsh-preview.mjs'])fs.copyFileSync(path.join(root,'harness',file),path.join(nativeOutput,'lib',file));
+adapt(root,output,version);
 const digest=file=>createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const inputs={},outputs={};
 const collect=(dir)=>{for(const f of fs.readdirSync(path.join(root,dir),{withFileTypes:true})){const rel=dir+'/'+f.name;if(f.isDirectory())collect(rel);else inputs[rel]=digest(path.join(root,rel));}};
 collect('source');collect('harness');inputs['scripts/build-source.mjs']=digest(fileURLToPath(import.meta.url));
-for(const file of ['extension/background.js','extension/content-scripts/content.js','extension/content-scripts/dsh-pointer.js','extension/content-scripts/dsh-controls.js','packages/browser-skill-dsh-plugin/lib/index.mjs','packages/browser-skill-dsh-plugin/lib/client.cjs','packages/browser-skill-dsh-plugin/skill/SKILL.md'])outputs[file]=digest(path.join(output,file));
-fs.writeFileSync(path.join(output,'source-build.json'),JSON.stringify({upstream:pin.commit,version:meta.version,ws:env.BSK_DAEMON_WS_URL,harness:env.BSK_DSH_HTTP_BASE,builtAt:new Date().toISOString(),inputs,outputs},null,2)+'\n');
+inputs['scripts/adapt-dsh03.mjs']=digest(path.join(root,'scripts/adapt-dsh03.mjs'));
+for(const file of ['extension/dsh-edge-transport.js','extension/manifest.json','packages/browser-skill-dsh-plugin/lib/edge-bridge.mjs','extension/background.js','extension/content-scripts/content.js','extension/content-scripts/dsh-pointer.js','extension/content-scripts/dsh-controls.js','packages/browser-skill-dsh-plugin/lib/index.mjs','packages/browser-skill-dsh-plugin/lib/client.cjs','packages/browser-skill-dsh-plugin/skill/SKILL.md'])outputs[file]=digest(path.join(output,file));
+if(fs.existsSync(path.join(output,'extension/dsh-annotations.js')))outputs['extension/dsh-annotations.js']=digest(path.join(output,'extension/dsh-annotations.js'));
+fs.writeFileSync(path.join(output,'source-build.json'),JSON.stringify({upstream:pin.commit,version:meta.version,ws:env.BSK_DAEMON_WS_URL,harness:'local-pair-v1',builtAt:new Date().toISOString(),inputs,outputs},null,2)+'\n');
 console.log('Built pinned extension and native plugin at '+output);
